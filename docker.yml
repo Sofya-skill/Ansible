@@ -1,0 +1,65 @@
+- name: Install Docker on Ubuntu and Centos 
+  hosts: app 
+  gather_facts: yes 
+  become: yes
+
+  tasks:
+   - name: which os
+      block:
+       - name: Ubuntu
+         when: ansible_facts['distribution'] == "Ubuntu"
+         block:
+          - name: Install dependences
+            apt:
+             name:
+              - apt-transport-https
+              - ca-certificates
+              - curl
+              - gnupg-agent
+              - software-properties-common
+             state: present
+
+          - name: Add GPG key
+            apt_key:
+             url: https://download.docker.com/linux/ubuntu/gpg
+             state: present
+
+          - name: Add Docker APT repository
+            apt_repository:
+             repo: deb [arch=amd64] https://download.docker.com/linux/ubuntu {{ ansible_lsb.codename }} stable
+             state: present
+
+          - name: Install Docker
+            apt:
+             name:
+              - docker-ce
+             state: present
+
+       - name: CentOS
+         when: ansible_facts['distribution'] == "CentOS"
+         block:
+          - name: Install dependences
+            yum:
+             name:
+              - yum-utils
+              - device-mapper-persistent-data
+              - lvm2
+             state: present
+
+          - name: Add Docker repo
+            yum_repository:
+             name: docker
+             baseurl: https://download.docker.com/linux/centos/docker-ce.repo
+             gpgkey: https://download/docker.com/linux/centos/gpg
+
+          - name: Install Docker
+            yum:
+             name:
+              - docker-ce
+             state: present
+
+    - name: Ensure Docker service is started and enabled
+      service:
+        name: docker
+        state: started
+        enabled: yes

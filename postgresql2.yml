@@ -1,0 +1,45 @@
+- name: install postgresql on linux
+  hosts: database
+  gather_facts: yes
+  become: yes
+  vars:
+   postgresql_version: "{{ hostvars[inventory_hostname]['postgresql_version'] }}"
+   postgresql_data_dir: "{{ hostvars[inventory_hostname]['postgresql_data_dir'] }}"
+
+  tasks:
+   - name: update package
+     apt:
+      update_cache: yes
+
+   - name: install postgresql
+     apt:
+      name:
+       - "postgresql-{{ postgresql_version }}"
+      state: present
+
+   - name: create directory data
+     file:
+      path: "{{ postgresql_data_dir }}"
+      state: directory
+      owner: rootuser
+      group: rootuser
+      mode: '0700'
+
+   - name: use my data directory
+     lineinfile:
+      path: "/etc/postgresql/{{ postgresql_version }}/main/postgresql.conf"
+      regexp: "^data_directory = "
+      line: "data_directory = '{{ postgresql_data_dir }}'"
+     notify: restart service
+
+   - name: start service
+     systemd:
+      name: postgresql
+      state: started
+      enabled: true
+
+  handlers:
+   - name: restart service
+     systemd:
+      name: postgresql
+      state: restarted
