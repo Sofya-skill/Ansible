@@ -60,4 +60,4 @@ localhost ansible_connection=local
 
 [app]
 vm2 ansible_host=158.160.209.91
-vm2 ansible_host=158.160.214.243
+vm3 ansible_host=158.160.214.243
